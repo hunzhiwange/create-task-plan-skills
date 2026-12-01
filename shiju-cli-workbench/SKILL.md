@@ -5,16 +5,20 @@ description: 通过 shiju 协调同项目的 ACP 会话。适用于会话启动�
 
 # 我的工作台协作
 
-在工作台内有权调用 `shiju` 的 Agent 可使用此技能。手动安装时，请用户将本目录复制到项目的 `.agents/skills/shiju-cli-workbench/` 或用户的 `~/.agents/skills/shiju-cli-workbench/`。如果所用 Agent 使用自己的技能目录，请由用户将本目录放到它支持的位置。
+在工作台内有权调用 `shiju` 的 Agent 可使用此技能。手动安装时，将本目录复制到项目的 `.agents/skills/shiju-cli-workbench/`，或放到所用 Agent 支持的用户技能目录，例如 `~/.codex/skills/shiju-cli-workbench/`。
 
-工作台子进程使用网关提供的当前会话连接。保留继承的环境，避免打印、复制或转发连接凭据。工作台外使用通用网关连接，默认用户为 `0`。省略 `--project` 时，网关用 `--directory` 或当前终端目录查找归属的项目。目录尚未登记时，网关首次调用会为该目录登记项目，普通文件夹也可以使用。在其它目录或连接远程网关时，可以传入网关主机上的项目绝对路径，也可以直接传项目 ID。需要以配对用户访问时，用 `--user` 指定该用户并选择对应的网关凭据。
+在目标项目的工作台内，子进程继承该会话的网关身份和项目。直接运行 `shiju workbench list`，保留继承的环境，避免输出、复制或转发连接凭据。
+
+在普通聊天或外部终端，省略连接参数时，`shiju workbench` 使用本机桌面配置中当前启用的网关、平台、公司和用户。省略 `--project` 时按 `--directory` 或命令实际运行的目录查找已登记的项目。查不到会报错。先核对终端目录与用户所指的项目，必要时传网关主机上的项目绝对路径或已登记的项目 ID。同一轮的 `list`、`start`、`send`、`wait` 和 `read` 使用同一项目和网关身份。
 
 ```sh
 shiju workbench list
 shiju workbench list --directory "/项目目录的绝对路径"
 ```
 
-切换项目需要用户授予相应网关权限。请在目标项目的工作台内发起协作，或由用户在外部显式指定已授权的身份和项目。
+`result: []` 表示当前查询范围没有工作台会话。若用户在界面已看到会话，先核对项目目录和桌面当前连接的网关身份，再考虑启动新会话。显式传网关地址、租户、用户或凭据来源时，使用命令行连接参数。请按目标连接提供匹配的参数与凭据。
+
+旧版 `shiju workbench list --help` 若仍写明会自动登记项目，优先从目标项目的工作台内调用。必须从外部调用时，使用已登记的 `--project` 和已确认的网关连接参数。
 
 ## 选择 Codex 入口
 
@@ -56,7 +60,7 @@ shiju workbench list --directory "/项目目录的绝对路径"
    shiju workbench read "$session_id" --request-id "$request_id"
    ```
 
-4. `completed` 时读取 `result.output`，并查看 `output_truncated`。若收到 `failed`，查看 `result.error`。核对返回的 `id.target_session_id` 和 `id.request_id`，确认结果属于本次投递。
+4. `completed` 时读取 `result.output`，并查看 `output_truncated`。若收到 `failed`，查看 `result.error`。核对返回的 `id.target_session_id` 和 `id.request_id`，确认结果属于本次投递。 向用户汇报时写明项目、工作目录、会话 ID 和完整请求 ID，并指明应在工作台哪个项目查看。
 
 ## 遇到审批、草稿或超时
 
