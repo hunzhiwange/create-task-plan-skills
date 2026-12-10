@@ -1,6 +1,6 @@
 ---
 name: shiju-cli-workbench
-description: 通过 shiju 在同一项目中启动已配置的 ACP 会话、选择模型来源、投递任务并回收结果。也可向支持的原生终端投放草稿。
+description: 通过 shiju 在同一项目中投递工作台任务。支持 Codex 原生终端发布即执行，以及 ACP 会话选模、投递和回收结果。
 ---
 
 # 我的工作台协作
@@ -27,8 +27,21 @@ shiju workbench list --directory "/项目目录的绝对路径"
 - **受管 ACP**使用网关模型。启动命令为 `shiju workbench start acp "<ACP 配置 ID>" --model-source session-model --model "<provider/model>" --yes`。用户要求当前模型时，使用会话已确定的完整模型标识。当前为自动选模且没有确定的模型时，请用户指定。只有用户选择交由网关选模时才省略 `--model`。遵守配置绑定的模型限制。
 - **原生 ACP**使用执行主机上该后端的 CLI 登录和模型设置。选择支持 `cli-local` 且允许本地模型的 ACP 配置。启动命令为 `shiju workbench start acp "<ACP 配置 ID>" --model-source cli-local --yes`。
 - 两种 ACP 模式都可以自动投递并通过 `wait`、`read` 回收。按配置和后端支持的来源启动，遇到来源或模型不可用时，报告具体问题并保留用户的选择。
-- **原生终端**使用 `shiju workbench start native-cli "<应用 ID>" --yes`。例如 Codex 也可用 `shiju workbench start codex --yes`。`workbench send` 会投放待手动提交的草稿。工作台里的 Codex **受控终端**同样接收草稿。
+- **Codex 原生终端**沿用本机 Codex CLI 的登录和模型。自动执行使用下节的 `--prompt-stdin`。向已经打开的原生终端或 Codex 受控终端运行 `workbench send` 时，投递仍是草稿。
 - 用户指定 `acpx` 时，使用其 ACP 客户端和已配置的适配器。由 `acpx` 启动的会话在该客户端中查询。
+
+## 发布并执行 Codex 原生终端任务
+
+先在目标项目运行 `shiju workbench list` 核对连接。对用户已授权的任务，把正文通过标准输入交给 `start codex`。每次发布启动一个新终端，正文直接成为 Codex 的第一轮任务。
+
+```sh
+printf '%s\n' '帮我写5篇50字的文章。请在最终答复给出全文，不修改文件。' |
+  shiju workbench start codex --engine native --prompt-stdin --yes
+```
+
+记录 `result.id` 和 `result.directory`，在该项目的 Codex 终端查看输出。`workbench list` 的 `agent_activity` 可反映终端活动。`wait` 和 `read` 用于 ACP 投递结果。启动回执表示终端已创建，任务结果以终端输出为准。
+
+使用目标网关同版本的 ShiJu CLI。开发版与正式版并存时，可从 ShiJu 检出目录核对 `target/dev-cargo-gateway/debug/shiju workbench start codex --help`，并在项目目录用对应的开发 CLI 和开发网关投递。如果当前会话只有工作台子进程的协作权限，或 CLI、网关版本不支持此操作，报告具体错误。遇到连接中断时先检查工作台会话，避免重复启动任务。
 
 ## 从主会话并行派发 ACP 任务
 
@@ -71,7 +84,7 @@ shiju workbench list --directory "/项目目录的绝对路径"
 
 - `waiting_for_approval` 或 `awaiting_approval` 时，请用户在工作台处理权限请求，然后用同一请求 ID 继续查询。
 - `busy` 表示目标正忙。通过已知请求的 `wait` 或 `list` 确认目标恢复 `ready` 后重试，保持目标、请求 ID 和消息原文一致。
-- `pending_submission` 表示原生 CLI 收到了草稿。提示用户在目标终端审阅并手动提交。Shell 或不支持投递的目标会返回 `unavailable`。
+- `pending_submission` 表示 `send` 创建了待提交草稿。用户要求自动执行的 Codex 任务使用 `start codex --prompt-stdin --yes`。Shell 或不支持投递的目标会返回 `unavailable`。
 - `timed_out` 或发送连接中断后，先运行 `shiju workbench status "$session_id" --request-id "$request_id"`。已受理的投递可用原 ID 继续 `wait` 或 `read`。确认需要重试时，复用原目标、请求 ID 和消息原文。
 - 调用失败时，CLI 以非零状态退出，并在 JSON 的 `error.code` 中报告原因。等待超时时，如果已收到快照，`message` 会保留该快照。成功返回的 `result.state` 表示投递自身状态。
 
@@ -81,7 +94,7 @@ shiju workbench list --directory "/项目目录的绝对路径"
 - 用户授权子会话直接交接时，主会话把接收方的会话 ID、允许发送的内容和操作范围交给发送方。发送方用 `list` 核对接收方属于当前项目且处于 `structured`、`ready`，再用自己的新请求 ID 执行 `send`、`wait`、`read`。发送方在本轮回复中附上对方的会话 ID、请求 ID 和结果，供主会话复核。
 - 双向交接时，先让 A 联系空闲的 B。等 A 收到答复并结束本轮，再让 B 联系空闲的 A。目标处于 `running` 时会返回 `busy`，两边同时发消息并等对方会卡住。问题或进度也可以放在当前轮次的回复里交回主会话。
 
-Herdr 用 `agent start`、`agent prompt`、`agent wait`、`agent read` 控制各终端中的 Agent。识矩的 ACP 路径由网关提交会话轮次，并用会话 ID 和请求 ID 关联该轮结果。原生 CLI 在工作台可以担任发起方，作为接收方时只接收待人工提交的草稿。
+Herdr 用 `agent start`、`agent prompt`、`agent wait`、`agent read` 控制各终端中的 Agent。识矩的 ACP 路径由网关提交会话轮次，并用会话 ID 和请求 ID 关联该轮结果。
 
 `workbench send` 对 ACP 目标启动一个新轮次，目标在执行时会返回 `busy`。子会话把结果写在当前轮次的回复中，主会话通过 `wait`、`read` 回收。当前回执记录发送用户和目标会话，工作台会话与投递记录保存在运行中的网关进程，网关重启后应重新发现可用会话。
 
