@@ -1,0 +1,4 @@
+interface:
+  display_name: "英雄皮肤精修与电影特写"
+  short_description: "按羲和样板制作英雄新皮肤，对照原画反复实拍调试并验收表演与成片"
+  default_prompt: "使用 $vibe-game-hero-skin 为指定英雄保留旧皮肤并新增一套，按羲和标准反复对照原画精修，拍一段带对白的实机特写。"

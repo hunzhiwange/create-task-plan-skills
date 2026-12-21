@@ -1,0 +1,4 @@
+interface:
+  display_name: "游戏 MCP 故事短片制作"
+  short_description: "将任意剧本或故事构想改编为云阙英雄出演的 MCP 实机有声短片，抽帧排查遮挡后交付成片"
+  default_prompt: "使用 $vibe-game-mcp-story 选定剧本与演员席位，通过 game-mcp 编排走位、表情、对白和机位，渲染有声字幕成片并抽帧验收。"

@@ -1,0 +1,89 @@
+#!/usr/bin/env node
+const { parseArgs } = require('node:util')
+const { pathToFileURL } = require('node:url')
+const { readFileSync } = require('node:fs')
+const { randomUUID } = require('node:crypto')
+
+async function main() {
+  const [subject, command, ...args] = process.argv.slice(2)
+  if (subject !== 'character' || !['schema', 'random', 'export'].includes(command)) {
+    throw Error('Usage: universe-hunter-game character schema [--face-source SOURCE] | random [--face-source SOURCE] [--seed S] [--count N] | export --recipe FILE --out DIR')
+  }
+  const faceSourceOption = { 'face-source': { type: 'string' } }
+  const options = {
+    schema: faceSourceOption,
+    random: { ...faceSourceOption, seed: { type: 'string' }, count: { type: 'string' } },
+    export: { recipe: { type: 'string' }, out: { type: 'string' } },
+  }
+  const { values } = parseArgs({ args, options: options[command] })
+  const faceSource = values['face-source']
+  if (faceSource !== undefined && !['anime_boy', 'silver_wave'].includes(faceSource)) {
+    throw Error('Expected --face-source anime_boy or silver_wave')
+  }
+  const load = path => import(pathToFileURL(path).href)
+  const { CATALOG, normalizeRecipe, randomRecipe, createRng } = await load('art/astra/chara-parts.mjs')
+  const { faceControls } = await load('art/chara-studio/app/engine/faceSizes.mjs')
+  if (command === 'schema') {
+    const defaults = normalizeRecipe({ faceSource })
+    if (!faceSource) return { catalog: CATALOG, faceControls, defaults }
+
+    const { bodyPresetOptions } = await load('art/chara-studio/app/engine/bodyPresets.mjs')
+    const { equipmentFits } = await load('art/chara-studio/app/engine/equipmentGender.mjs')
+    const compatible = items => items.filter(item => equipmentFits(item, faceSource))
+    return {
+      catalog: {
+        ...CATALOG,
+        bodies: bodyPresetOptions(CATALOG.bodies, faceSource),
+        frontHairs: compatible(CATALOG.frontHairs),
+        backHairs: compatible(CATALOG.backHairs),
+        outfits: compatible(CATALOG.outfits),
+      },
+      faceControls,
+      defaults,
+    }
+  }
+  if (command === 'export') {
+    if (!values.recipe || !values.out) throw Error('Require --recipe FILE --out DIR')
+    const data = JSON.parse(readFileSync(values.recipe, 'utf8'))
+    const recipes = Array.isArray(data) ? data : [data]
+    const ids = new Set(['manifest', 'contact_sheet'])
+    if (!recipes.length) throw Error('Empty recipe list')
+    for (const recipe of recipes) {
+      if (!recipe || typeof recipe.id !== 'string' || !/^[a-zA-Z0-9_-]+$/.test(recipe.id)
+        || (recipe.archetype && recipe.archetype !== 'anime_female')) throw Error('Expected anime_female recipe with a safe id')
+      const id = recipe.id.toLowerCase()
+      if (ids.has(id) || ids.has(id + '-icon')) throw Error('Output name conflict: ' + id)
+      ids.add(id)
+      ids.add(id + '-icon')
+    }
+    const { mkdirSync } = require('node:fs')
+    const { generateBatch } = await load('art/astra/chara-gen.mjs')
+    mkdirSync(values.out)
+    const { manifest } = await generateBatch({ recipes, outDir: values.out })
+    return { outDir: values.out, count: manifest.count, contactSheet: manifest.contactSheet }
+  }
+  const count = Number(values.count ?? 1)
+  if (!Number.isSafeInteger(count) || count < 1) throw Error('Expected a positive integer count')
+  const seed = values.seed ?? randomUUID()
+  console.error('seed=' + seed)
+  return Array.from({ length: count }, (_, index) => {
+    const key = seed + '_' + index
+    const recipe = randomRecipe(key, faceSource)
+    recipe.id += '_' + (index + 1)
+    const rng = createRng(key + '_details')
+    const vary = (value, radius) => Number((value + (rng() - rng()) * radius).toFixed(3))
+    for (const { key, min, max, initial = 1 } of faceControls) {
+      recipe[key] = vary(initial, Math.min(initial - min, max - initial) * 0.6)
+    }
+    for (const key of Object.keys(recipe.body)) {
+      if (key.endsWith('Length') || key.endsWith('Thickness')) recipe.body[key] = vary(recipe.body[key], 0.08)
+    }
+    if (recipe.faceSource !== 'anime_boy') recipe.body.bustShape = vary(0, 0.4)
+    return normalizeRecipe(recipe)
+  })
+}
+
+main().then(value => console.log(JSON.stringify(value, null, 2))).catch(error => {
+  console.error(error.message)
+  process.exitCode = 1
+})

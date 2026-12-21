@@ -1,0 +1,4 @@
+interface:
+  display_name: "宇宙猎人游戏角色生成"
+  short_description: "在宇宙猎人中随机生成角色、调整捏脸和体型配方并导出三维模型"
+  default_prompt: "使用 $universe-hunter-game-character 生成四个银发蓝眼角色，查看预览并选出两个。"
