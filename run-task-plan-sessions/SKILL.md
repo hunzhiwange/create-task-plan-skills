@@ -9,6 +9,10 @@ description: 通过识矩原生可见会话按 prompt.md 的批次顺序执行�
 
 识矩内建的计划运行入口另由 `task-plan-runner` 按 `tasks.json` 编排。
 
+## 开发模型
+
+任务会话沿用发起执行的主会话的模型选择。主会话已选定具体模型时，`SessionTool` 创建的每个任务会话都继承该模型。主会话使用自动选模时，由识矩运行时为任务会话选择模型。需要指定具体型号时，先在主会话选定该模型，再执行计划。
+
 ## 读取计划
 
 1. 读取用户指定的 `prompt.md`。未指定路径时，仅在当前工作区存在唯一合理的 `.plans/*/prompt.md` 候选时自动选择；存在多个候选时请用户指定。
@@ -26,7 +30,7 @@ description: 通过识矩原生可见会话按 prompt.md 的批次顺序执行�
 
 所有调用都使用原生 `SessionTool`，且只访问当前主会话创建的、同一工作区内的可见任务会话。
 
-- 创建：`{"action":"create","title":"<任务标题>","prompt":"<完整任务提示>"}`。创建会异步启动，返回 `session_id` 和 `state: "running"`。主会话显式选择的模型由工具继承，自动选择时由运行时路由。调用只传操作、标题和提示。
+- 创建：`{"action":"create","title":"<任务标题>","prompt":"<完整任务提示>"}`。创建会异步启动，返回 `session_id` 和 `state: "running"`。调用只传操作、标题和提示。
 - 列举：`{"action":"list"}`。用于恢复调度上下文或核对本主会话创建的任务，不替代本地记录的任务与 `session_id` 映射。
 - 状态：`{"action":"status","session_ids":["<session_id>"]}`。状态只有 `queued`、`running`、`succeeded`、`failed`。
 - 读取：`{"action":"read","session_id":"<session_id>","max_chars":65536}`。`max_chars` 必须为正整数且最多 65536；结果可能为截断的最近消息，只用于理解本轮结果或生成恢复提示。
