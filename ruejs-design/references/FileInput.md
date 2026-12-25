@@ -4,7 +4,7 @@
 
 ## 常用参数与事件
 
-- `accept` 文件类型或扩展名，如 image/*
+- `accept` 文件类型或扩展名，如 image/\*
 - `multiple` `boolean`
 - `maxCount` `number`
 - `drag` `boolean`
