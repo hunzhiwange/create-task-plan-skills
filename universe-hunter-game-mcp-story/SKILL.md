@@ -1,5 +1,5 @@
 ---
-name: vibe-game-mcp-story
+name: universe-hunter-game-mcp-story
 description: 在 vibe-game（云阙）中通过 game-mcp 编排、拍摄并精修有声故事短片与动画剧集。适用于改编影视动漫或经典童话剧本、原创多角色剧情、把游戏英雄映射为故事角色（自定义 speaker 署名与配音）、实景勘景走位、结合商店购装与技能演戏、合成普通话配音口型与烧录字幕成片，以及抽帧排查穿模遮挡后重拍交付。
 ---
 

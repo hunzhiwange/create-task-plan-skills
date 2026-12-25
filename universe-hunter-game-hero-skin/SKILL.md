@@ -1,5 +1,5 @@
 ---
-name: vibe-game-hero-skin
+name: universe-hunter-game-hero-skin
 description: 在 vibe-game（云阙）中按羲和「曦羽流光」样板为指定英雄制作、复刻工艺或精修独立二次元 3D 皮肤。适用于“保留原皮再做一套”“像原画一样精致”“按羲和标准反复调”“电影级表情口型、衣发物理、动态光影、拍实机特写”等请求，也支持同一任务的技术分析和原型阶段。
 ---
 

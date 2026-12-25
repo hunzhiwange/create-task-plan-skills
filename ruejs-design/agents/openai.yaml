@@ -1,0 +1,4 @@
+interface:
+  display_name: "Rue Design 组件指南"
+  short_description: "按需查看 RueJS 组件的参数、交互行为和独立 TSX 示例"
+  default_prompt: "使用 $ruejs-design 选取组件并编写简洁的 Rue TSX 示例。"
