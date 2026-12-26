@@ -16,10 +16,10 @@ description: "为 ShiJu 生成本机 macOS 架构的 .app。先通过本机发�
      *) echo "不支持的 macOS 架构" >&2; false ;;
    esac
    ```
-2. 通过 Cargo 槽位运行原生打包脚本，只生成本机架构的 `.app`。
+2. 通过 Cargo 槽位运行原生打包脚本，只生成本机架构的 `.app`。仅为本次本地打包启用增量编译，保留 release 优化。首次构建会写入缓存，后续复用同一槽位时可加快重编译。
 
    ```bash
-   MODE=app PROFILE=release SKIP_BUILD=0 TARGET= \
+   CARGO_INCREMENTAL=1 MODE=app PROFILE=release SKIP_BUILD=0 TARGET= \
      MACOS_SIGN_MODE=adhoc MACOS_NOTARIZE=0 PACKAGE_APP=0 CREATE_DMG=0 \
      python3 scripts/cargo_slot.py ./scripts/bundle_macos.sh
    ```

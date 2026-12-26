@@ -1,4 +1,4 @@
 interface:
-  display_name: "英雄皮肤精修与电影特写"
-  short_description: "按羲和样板制作英雄新皮肤，对照原画反复实拍调试并验收表演与成片"
-  default_prompt: "使用 $vibe-game-hero-skin 为指定英雄保留旧皮肤并新增一套，按羲和标准反复对照原画精修，拍一段带对白的实机特写。"
+  display_name: "英雄皮肤制作与截图"
+  short_description: "按英雄定制有辨识度的脸，保脸换装，实拍验收五官、发丝与服饰质感"
+  default_prompt: "使用 $universe-hunter-game-hero-skin 为指定英雄制作或精修皮肤。新建或重捏时按英雄气质独立定脸，换装时保留已确认的脸。先验中性脸，再精修发型和衣装，用游戏 MCP 实拍展示。"
